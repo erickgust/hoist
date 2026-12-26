@@ -43,8 +43,7 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await supabase.storage
       .from('images')
-      .upload(`public/${fileName}`, file, {
-        contentType: format.type,
+      .upload(`public/${fileName}`, file.slice(0, file.size, format.type), {
         upsert: false,
       })
 
