@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "type-check": "tsc --noEmit",
+    "test": "vitest run",
     "format:write": "prettier --write",
     "prepare": "husky"
   },
@@ -33,7 +34,8 @@
     "prettier": "3.9.10",
     "prettier-plugin-tailwindcss": "0.8.1",
     "tailwindcss": "4.3.3",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [

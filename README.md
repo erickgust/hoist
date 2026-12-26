@@ -20,7 +20,7 @@ Upload an image and get a short link to share it. Built with Next.js and Supabas
 - [Next.js](https://nextjs.org) (App Router) and React
 - [Supabase](https://supabase.com) Storage and Postgres
 - Tailwind CSS
-- Bun, oxlint, Prettier, Husky and lint-staged
+- Bun, Vitest, oxlint, Prettier, Husky and lint-staged
 
 ## Getting started
 
@@ -71,6 +71,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `bun start`       | Run the production build      |
 | `bun lint`        | Lint with oxlint              |
 | `bun type-check`  | Type-check with TypeScript    |
+| `bun run test`    | Run the tests with Vitest     |
 
 ## Project structure
 
