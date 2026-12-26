@@ -19,6 +19,7 @@ Upload an image and get a short link to share it. Built with Next.js and Supabas
 
 - [Next.js](https://nextjs.org) (App Router) and React
 - [Supabase](https://supabase.com) Storage and Postgres
+- [Effect](https://effect.website) for the server code
 - Tailwind CSS
 - Bun, Vitest, oxlint, Prettier, Husky and lint-staged
 
@@ -83,5 +84,6 @@ src/
     page.tsx      Upload page
   components/     UI components
   hooks/          Drag-and-drop and paste hooks
-  lib/supabase.ts Server-side Supabase client
+  lib/supabase.ts Server-side Supabase service
+  lib/runtime.ts  Effect runtime shared by the server code
 ```

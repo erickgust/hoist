@@ -1,54 +1,72 @@
-import { supabase } from '@/lib/supabase'
+import { runtime } from '@/lib/runtime'
+import { request } from '@/lib/supabase'
 import { RETENTION_DAYS } from '@/lib/upload'
+import { Config, DateTime, Effect, Option, Redacted, Schema } from 'effect'
 import { NextRequest } from 'next/server'
 
-export async function GET(req: NextRequest) {
+class Unauthorized extends Schema.TaggedError<Unauthorized>()(
+  'Unauthorized',
+  {},
+) {}
+
+const authorize = Effect.fn('authorize')(function* (req: NextRequest) {
+  const secret = yield* Config.option(Config.Redacted('CRON_SECRET'))
+
   if (
-    !process.env.CRON_SECRET ||
-    req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`
+    Option.isNone(secret) ||
+    req.headers.get('authorization') !==
+      `Bearer ${Redacted.value(secret.value)}`
   ) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    return yield* new Unauthorized()
   }
+})
 
-  const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
+const deleteExpiredImages = Effect.fn('deleteExpiredImages')(function* () {
+  const cutoff = DateTime.subtract(yield* DateTime.now, {
+    days: RETENTION_DAYS,
+  })
 
-  const { data: rows, error } = await supabase
-    .from('images')
-    .select('id, url')
-    .lt('created_at', cutoff.toISOString())
-    .limit(1000)
+  const rows = yield* request('select expired images', (client) =>
+    client
+      .from('images')
+      .select('id, url')
+      .lt('created_at', DateTime.formatIso(cutoff))
+      .limit(1000),
+  )
 
-  if (error) {
-    console.error('Cleanup select error:', error)
-    return Response.json({ error: 'Cleanup failed' }, { status: 500 })
-  }
+  if (rows.length === 0) return 0
 
-  if (rows.length === 0) return Response.json({ deleted: 0 })
+  yield* request('remove expired files', (client) =>
+    client.storage
+      .from('images')
+      .remove(rows.map((row) => row.url.split('/object/public/images/')[1])),
+  )
 
-  const paths = rows.map((row) => row.url.split('/object/public/images/')[1])
+  yield* request('delete expired rows', (client) =>
+    client
+      .from('images')
+      .delete()
+      .in(
+        'id',
+        rows.map((row) => row.id),
+      ),
+  )
 
-  // files first: if this fails the rows stay and the next run retries
-  const { error: storageError } = await supabase.storage
-    .from('images')
-    .remove(paths)
+  return rows.length
+})
 
-  if (storageError) {
-    console.error('Cleanup storage error:', storageError)
-    return Response.json({ error: 'Cleanup failed' }, { status: 500 })
-  }
-
-  const { error: deleteError } = await supabase
-    .from('images')
-    .delete()
-    .in(
-      'id',
-      rows.map((row) => row.id),
-    )
-
-  if (deleteError) {
-    console.error('Cleanup delete error:', deleteError)
-    return Response.json({ error: 'Cleanup failed' }, { status: 500 })
-  }
-
-  return Response.json({ deleted: rows.length })
+export async function GET(req: NextRequest) {
+  return authorize(req).pipe(
+    Effect.andThen(deleteExpiredImages()),
+    Effect.map((deleted) => Response.json({ deleted })),
+    Effect.catchTag('Unauthorized', () =>
+      Effect.succeed(Response.json({ error: 'Unauthorized' }, { status: 401 })),
+    ),
+    Effect.catchCause((cause) =>
+      Effect.logError('Cleanup failed', cause).pipe(
+        Effect.as(Response.json({ error: 'Cleanup failed' }, { status: 500 })),
+      ),
+    ),
+    runtime.runPromise,
+  )
 }

@@ -1,4 +1,6 @@
-import { supabase } from '@/lib/supabase'
+import { runtime } from '@/lib/runtime'
+import { request } from '@/lib/supabase'
+import { Effect } from 'effect'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
@@ -6,16 +8,14 @@ import { cache } from 'react'
 
 type Props = { params: Promise<{ id: string }> }
 
-const getImage = cache(async (id: string) => {
-  const { data, error } = await supabase
-    .from('images')
-    .select('url')
-    .eq('public_id', id)
-    .maybeSingle()
-
-  if (error) throw error
-  return data
-})
+const getImage = cache((id: string) =>
+  request('find image', (client) =>
+    client.from('images').select('url').eq('public_id', id).maybeSingle(),
+  ).pipe(
+    Effect.catchTag('SupabaseError', ({ cause }) => Effect.die(cause)),
+    runtime.runPromise,
+  ),
+)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
