@@ -69,6 +69,19 @@ describe('POST /api/upload', () => {
     expect([...fakeSupabase.files.keys()][0]).toMatch(new RegExp(`\\.${ext}$`))
   })
 
+  test.each([
+    ['image/png', PNG],
+    ['image/jpeg', JPEG],
+    ['image/gif', GIF],
+  ])('stores it as %s, not as the claimed type', async (type, bytes) => {
+    await upload(imageFile(bytes, { type: 'text/html' }))
+
+    const [stored] = [...fakeSupabase.files.values()]
+    expect(stored.toString('latin1').match(/content-type: (.*)\r/i)?.[1]).toBe(
+      type,
+    )
+  })
+
   test('accepts an image of exactly 4 MB', async () => {
     const response = await upload(imageFile(PNG, { size: FOUR_MB }))
 
