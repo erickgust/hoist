@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { fakeSupabase } from './fakeSupabase'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { NextRequest } from 'next/server'
@@ -136,6 +137,14 @@ describe('POST /api/upload', () => {
     ])
     expect(fakeSupabase.files.size).toBe(0)
     expect(logged).toHaveBeenCalled()
+  })
+
+  test('logs the database error code when the link cannot be saved', async () => {
+    fakeSupabase.fail('images.insert')
+
+    await upload(imageFile(PNG))
+
+    expect(inspect(logged.mock.calls, { depth: null })).toContain('XX000')
   })
 
   test('still reports the failure when removing the file also fails', async () => {

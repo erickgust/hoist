@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { fakeSupabase } from './fakeSupabase'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { NextRequest } from 'next/server'
@@ -90,6 +91,14 @@ describe('GET /api/cleanup', () => {
 
     await expectCleanupFailed(await cleanup('Bearer cron-secret'))
     expect(fakeSupabase.calls).toEqual(['images.select'])
+  })
+
+  test('logs the database error code when a query fails', async () => {
+    fakeSupabase.fail('images.select')
+
+    await cleanup('Bearer cron-secret')
+
+    expect(inspect(logged.mock.calls, { depth: null })).toContain('XX000')
   })
 
   test('keeps the rows for the next run when files cannot be removed', async () => {
