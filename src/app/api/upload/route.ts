@@ -51,10 +51,11 @@ const storeImage = Effect.fn('storeImage')(function* ({
   const { path } = yield* request('upload file', (client) =>
     client.storage
       .from('images')
-      .upload(`public/${nanoid()}.${format.ext}`, file, {
-        contentType: format.type,
-        upsert: false,
-      }),
+      .upload(
+        `public/${nanoid()}.${format.ext}`,
+        file.slice(0, file.size, format.type),
+        { upsert: false },
+      ),
   )
 
   const supabase = yield* Supabase
